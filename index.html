@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta de Terreno · Manaus</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --ink:#15201c;
+    --paper:#f1ecdf;
+    --paper-2:#e7e0cb;
+    --deep:#10393a;
+    --deep-2:#0b2a2b;
+    --gold:#b8893b;
+    --gold-2:#8f6a2a;
+    --line:rgba(21,32,28,0.18);
+    --ok:#3c6e4f;
+    --warn:#9a4a2a;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:var(--deep);
+    color:var(--paper);
+    padding:28px 20px 22px;
+    border-bottom:4px solid var(--gold);
+  }
+  header .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin-bottom:6px;
+  }
+  header h1{
+    font-family:'Source Serif 4',serif;
+    font-weight:700;
+    font-size:26px;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    margin:0;
+    font-size:13.5px;
+    color:#cfe3df;
+    max-width:540px;
+    line-height:1.45;
+  }
+  main{
+    max-width:720px;
+    margin:0 auto;
+    padding:18px 16px 60px;
+  }
+  .card{
+    background:#fdfbf4;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 16px;
+    margin-bottom:16px;
+    box-shadow:0 1px 0 rgba(0,0,0,0.02);
+  }
+  .card h2{
+    font-family:'Source Serif 4',serif;
+    font-size:16.5px;
+    font-weight:600;
+    margin:0 0 4px;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .card h2 .num{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--gold-2);
+    border:1px solid var(--gold);
+    border-radius:50%;
+    width:18px;height:18px;
+    display:inline-flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .card .hint{
+    font-size:12.5px;
+    color:#5a5a4e;
+    margin:0 0 14px;
+    line-height:1.5;
+  }
+  label{
+    display:block;
+    font-size:11.5px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:#5a5a4e;
+    margin-bottom:5px;
+    margin-top:12px;
+  }
+  input, textarea{
+    width:100%;
+    padding:10px 11px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:#fff;
+    font-size:14.5px;
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+  }
+  input:focus, textarea:focus{
+    outline:2px solid var(--gold);
+    outline-offset:1px;
+  }
+  button{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    padding:10px 16px;
+    border-radius:var(--radius);
+    border:none;
+    cursor:pointer;
+    margin-top:14px;
+    margin-right:8px;
+  }
+  .btn-primary{ background:var(--deep); color:var(--paper); }
+  .btn-primary:hover{ background:var(--deep-2); }
+  .btn-secondary{ background:transparent; color:var(--deep); border:1px solid var(--deep); }
+  .btn-secondary:hover{ background:rgba(16,57,58,0.06); }
+  .btn-primary:disabled, .btn-secondary:disabled{ opacity:.5; cursor:wait; }
+
+  #map{ height:280px; border-radius:var(--radius); margin-top:12px; border:1px solid var(--line); }
+
+  .result{
+    margin-top:14px;
+    border-left:3px solid var(--gold);
+    padding:10px 12px;
+    background:var(--paper-2);
+    font-size:13.5px;
+    line-height:1.55;
+    border-radius:0 var(--radius) var(--radius) 0;
+  }
+  .result.error{ border-left-color:var(--warn); color:var(--warn); }
+  .result .stamp{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--gold-2);
+    display:block;
+    margin-bottom:4px;
+  }
+  .coord-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-top:8px;
+  }
+  .coord-grid div{
+    background:#fff;
+    border:1px solid var(--line);
+    padding:8px 10px;
+    border-radius:var(--radius);
+  }
+  .coord-grid .k{ font-size:10.5px; color:#5a5a4e; text-transform:uppercase; letter-spacing:.05em; }
+  .coord-grid .v{ font-family:'JetBrains Mono',monospace; font-size:13px; word-break:break-all; }
+
+  pre.oficio{
+    background:#fff;
+    border:1px solid var(--line);
+    padding:14px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    line-height:1.6;
+    white-space:pre-wrap;
+    border-radius:var(--radius);
+    margin-top:10px;
+  }
+  .status-bar{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    color:#5a5a4e;
+    margin-top:8px;
+  }
+  footer{
+    text-align:center;
+    font-size:11.5px;
+    color:#5a5a4e;
+    padding:24px 16px 40px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Manaus · AM</div>
+  <h1>Consulta de Terreno</h1>
+  <p>Localize o ofício de registro de imóveis responsável, as coordenadas oficiais usadas pela Prefeitura/Implurb, e gere o requerimento de consulta — sem precisar ir até o balcão só para perguntar.</p>
+</header>
+
+<main>
+
+  <div class="card">
+    <h2><span class="num">1</span>Endereço do terreno</h2>
+    <p class="hint">Digite o endereço ou bairro. O pino no mapa é posicionado automaticamente.</p>
+    <label for="endereco">Endereço / Bairro</label>
+    <input id="endereco" placeholder="Ex: Av. Torquato Tapajós, 1500, Flores, Manaus" />
+    <button class="btn-primary" id="btnLocalizar">Localizar no mapa</button>
+    <div id="map"></div>
+    <div class="status-bar" id="mapStatus">Aguardando endereço.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>Ofício de Registro de Imóveis</h2>
+    <p class="hint">Indica qual dos 6 ofícios de Manaus tem competência sobre o bairro informado, com base nas circunscrições publicadas pelos próprios cartórios.</p>
+    <button class="btn-primary" id="btnOficio">Verificar ofício responsável</button>
+    <div id="oficioResult"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>Coordenadas oficiais (Implurb)</h2>
+    <p class="hint">Consulta o sistema geográfico público da Prefeitura (camada Consulta Prévia / Implurb) no ponto marcado, para obter as coordenadas no mesmo referencial usado nos projetos — útil para o croqui não ser rejeitado por divergência de coordenadas.</p>
+    <button class="btn-primary" id="btnGeo">Consultar coordenadas oficiais</button>
+    <div id="geoResult"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">4</span>Gerar requerimento</h2>
+    <p class="hint">Preenche o ofício/requerimento com os dados abaixo, pronto para protocolar no cartório ou na prefeitura.</p>
+    <label for="solNome">Seu nome completo</label>
+    <input id="solNome" placeholder="Nome do requerente" />
+    <label for="solDoc">CPF / CNPJ</label>
+    <input id="solDoc" placeholder="000.000.000-00" />
+    <label for="solMotivo">Finalidade da consulta</label>
+    <input id="solMotivo" placeholder="Ex: identificação de proprietário para envio de ofício" />
+    <button class="btn-primary" id="btnGerar">Gerar requerimento</button>
+    <button class="btn-secondary" id="btnBaixar" style="display:none;">Baixar .txt</button>
+    <pre class="oficio" id="oficioTexto" style="display:none;"></pre>
+  </div>
+
+</main>
+
+<footer>Dados de circunscrição cartorária e geolocalização obtidos de fontes públicas. Confirme prazos e taxas direto com o ofício/órgão antes de protocolar.</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ---------- MAPA ----------
+  const map = L.map('map').setView([-3.10719, -60.0261], 12); // Manaus
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+  let marker = null;
+  let currentLatLng = null;
+
+  function setMarker(lat, lon, label){
+    currentLatLng = {lat, lon};
+    if(marker) map.removeLayer(marker);
+    marker = L.marker([lat, lon]).addTo(map);
+    if(label) marker.bindPopup(label).openPopup();
+    map.setView([lat, lon], 17);
+  }
+
+  map.on('click', (e) => {
+    setMarker(e.latlng.lat, e.latlng.lng, 'Ponto selecionado manualmente');
+    document.getElementById('mapStatus').textContent =
+      `Ponto manual: ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+  });
+
+  // Geocoding gratuito via Nominatim (OpenStreetMap)
+  async function geocode(query){
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(query + ', Manaus, Amazonas, Brasil')}`;
+    const res = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+    if(!res.ok) throw new Error('Falha no geocoding');
+    const data = await res.json();
+    if(!data.length) throw new Error('Endereço não encontrado');
+    return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), display: data[0].display_name };
+  }
+
+  document.getElementById('btnLocalizar').addEventListener('click', async () => {
+    const endereco = document.getElementById('endereco').value.trim();
+    const statusEl = document.getElementById('mapStatus');
+    if(!endereco){ statusEl.textContent = 'Digite um endereço primeiro.'; return; }
+    statusEl.textContent = 'Buscando...';
+    try{
+      const r = await geocode(endereco);
+      setMarker(r.lat, r.lon, r.display);
+      statusEl.textContent = `Encontrado: ${r.display}`;
+    }catch(err){
+      statusEl.textContent = `Não localizado automaticamente (${err.message}). Toque no mapa para marcar manualmente.`;
+    }
+  });
+
+  // ---------- OFÍCIO DE REGISTRO DE IMÓVEIS ----------
+  // Lista de bairros confirmada para o 1º RI Manaus (fonte: 1rimanaus.com.br).
+  // Os demais ofícios (2º a 6º) ainda não têm a lista de bairros confirmada aqui —
+  // ligue para confirmar ou complete esta lista consultando o site de cada ofício.
+  const oficios = [
+    {
+      nome: '1º Ofício de Registro de Imóveis e Protesto de Letras',
+      endereco: 'Av. Djalma Batista, 2100, Chapada Shopping Manaus Plaza, 1º andar',
+      tel: '(92) 3633-3536',
+      bairros: ['aleixo','bairro da união','cachoeirinha','cidade nova','colônia oliveira machado',
+        'colônia santo antônio','colônia terra nova','duque de caxias','emílio moreira','flores','josé']
+    },
+    {
+      nome: '2º Ofício de Registro de Imóveis e Protesto de Letras',
+      endereco: 'Av. Senador Álvaro Maia, 2357, Ed. Corporate Trade Center, 1º andar, Adrianópolis',
+      tel: '(92) 3622-9210',
+      bairros: ['centro']
+    },
+    {
+      nome: '3º Ofício de Registro de Imóveis e Protesto de Letras',
+      endereco: 'Manaus/AM — ver 3rimanaus.com.br',
+      tel: '',
+      bairros: []
+    },
+    {
+      nome: '4º Ofício de Registro de Imóveis e Protesto de Títulos',
+      endereco: 'Manaus/AM',
+      tel: '',
+      bairros: []
+    },
+    {
+      nome: '5º Ofício de Registro de Imóveis',
+      endereco: 'Manaus/AM',
+      tel: '',
+      bairros: []
+    },
+    {
+      nome: '6º Ofício de Registro de Imóveis',
+      endereco: 'Manaus/AM',
+      tel: '',
+      bairros: []
+    }
+  ];
+
+  document.getElementById('btnOficio').addEventListener('click', () => {
+    const enderecoRaw = document.getElementById('endereco').value.toLowerCase();
+    const resultEl = document.getElementById('oficioResult');
+    if(!enderecoRaw){
+      resultEl.innerHTML = `<div class="result error">Digite o endereço/bairro no campo 1 primeiro.</div>`;
+      return;
+    }
+    const achado = oficios.find(o => o.bairros.some(b => enderecoRaw.includes(b)));
+    const onrLink = `<a href="https://mapa.onr.org.br/" target="_blank" rel="noopener">mapa.onr.org.br</a>`;
+    if(achado){
+      resultEl.innerHTML = `
+        <div class="result">
+          <span class="stamp">Ofício competente (sugestão)</span>
+          <strong>${achado.nome}</strong><br>
+          ${achado.endereco}${achado.tel ? ' · ' + achado.tel : ''}
+          <br><br>
+          Antes de protocolar, confirme no mapa oficial nacional do Registro de Imóveis: ${onrLink}.
+        </div>`;
+    } else {
+      resultEl.innerHTML = `
+        <div class="result error">
+          <span class="stamp">Não identificado automaticamente</span>
+          Esta consulta hoje só tem confirmados o 1º Ofício e o 2º Ofício (bairro Centro).
+          Pra confirmar com certeza qual dos 6 ofícios de Manaus é o competente pro seu endereço,
+          use o mapa oficial do Operador Nacional do Registro de Imóveis: ${onrLink} —
+          ele tem os limites de competência georreferenciados de cada cartório do país.
+        </div>`;
+    }
+  });
+
+  // ---------- COORDENADAS OFICIAIS (ARCGIS / IMPLURB) ----------
+  document.getElementById('btnGeo').addEventListener('click', async () => {
+    const resultEl = document.getElementById('geoResult');
+    if(!currentLatLng){
+      resultEl.innerHTML = `<div class="result error">Marque um ponto no mapa primeiro (passo 1).</div>`;
+      return;
+    }
+    resultEl.innerHTML = `<div class="result">Consultando camada da Prefeitura...</div>`;
+
+    // Servidor público de geoprocessamento da Prefeitura de Manaus.
+    // Operação "identify" do ArcGIS REST, padrão para consultar feições num ponto do mapa.
+    const baseUrl = 'https://geoti.manaus.am.gov.br/arcgis/rest/services/CONSULTA_PREVIA/Consulta_Previa/MapServer/identify';
+    const params = new URLSearchParams({
+      geometry: JSON.stringify({ x: currentLatLng.lon, y: currentLatLng.lat, spatialReference: { wkid: 4326 } }),
+      geometryType: 'esriGeometryPoint',
+      sr: 4326,
+      layers: 'all',
+      tolerance: 5,
+      mapExtent: `${currentLatLng.lon-0.01},${currentLatLng.lat-0.01},${currentLatLng.lon+0.01},${currentLatLng.lat+0.01}`,
+      imageDisplay: '400,400,96',
+      returnGeometry: true,
+      f: 'json'
+    });
+
+    try{
+      const res = await fetch(`${baseUrl}?${params.toString()}`);
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if(data.error) throw new Error(data.error.message || 'Erro retornado pelo servidor');
+      if(!data.results || !data.results.length){
+        resultEl.innerHTML = `<div class="result error">
+          <span class="stamp">Nada encontrado</span>
+          Nenhuma feição cadastrada nesse ponto exato na camada pública. Tente um ponto mais
+          preciso sobre o lote, ou confirme o endereço.
+        </div>`;
+        return;
+      }
+      const r = data.results[0];
+      const geom = r.geometry || {};
+      const attrsHtml = Object.entries(r.attributes || {})
+        .filter(([k,v]) => v !== null && v !== '' && !k.toLowerCase().includes('shape'))
+        .slice(0, 8)
+        .map(([k,v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`)
+        .join('');
+      resultEl.innerHTML = `
+        <div class="result">
+          <span class="stamp">Camada: ${r.layerName || 'não identificada'}</span>
+          Feição encontrada no ponto marcado.
+          <div class="coord-grid">
+            <div><div class="k">X (projetado)</div><div class="v">${geom.x ? geom.x.toFixed(3) : '—'}</div></div>
+            <div><div class="k">Y (projetado)</div><div class="v">${geom.y ? geom.y.toFixed(3) : '—'}</div></div>
+            ${attrsHtml}
+          </div>
+        </div>`;
+    }catch(err){
+      resultEl.innerHTML = `
+        <div class="result error">
+          <span class="stamp">Não foi possível consultar agora</span>
+          ${err.message}.<br><br>
+          Isso pode ser bloqueio de CORS do servidor da prefeitura para acesso direto do navegador,
+          ou instabilidade do serviço. Se continuar assim, a solução é rodar essa consulta por trás
+          de um pequeno proxy (Firebase Cloud Function) em vez de chamar direto do navegador — me avisa
+          e eu monto isso.
+        </div>`;
+    }
+  });
+
+  // ---------- GERADOR DE REQUERIMENTO ----------
+  document.getElementById('btnGerar').addEventListener('click', () => {
+    const nome = document.getElementById('solNome').value.trim();
+    const doc = document.getElementById('solDoc').value.trim();
+    const motivo = document.getElementById('solMotivo').value.trim();
+    const endereco = document.getElementById('endereco').value.trim();
+    const oficioEl = document.getElementById('oficioResult').textContent.trim();
+    const hoje = new Date().toLocaleDateString('pt-BR');
+
+    if(!nome || !endereco){
+      alert('Preencha ao menos seu nome e o endereço do terreno (passo 1).');
+      return;
+    }
+
+    const texto =
+`REQUERIMENTO DE CONSULTA — REGISTRO DE IMÓVEL
+Manaus/AM, ${hoje}
+
+Requerente: ${nome}
+CPF/CNPJ: ${doc || '[não informado]'}
+
+Ao Ofício de Registro de Imóveis competente,
+
+Venho requerer consulta/certidão relativa ao imóvel localizado em:
+${endereco}
+
+${currentLatLng ? `Coordenadas de referência (WGS84): ${currentLatLng.lat.toFixed(6)}, ${currentLatLng.lon.toFixed(6)}` : ''}
+
+Finalidade da consulta: ${motivo || '[não informada]'}
+
+Solicito as informações constantes na matrícula do referido imóvel, incluindo
+proprietário(s) atual(is) e eventuais ônus, nos termos da legislação de
+Registros Públicos (Lei nº 6.015/1973).
+
+_____________________________
+${nome}`;
+
+    const el = document.getElementById('oficioTexto');
+    el.textContent = texto;
+    el.style.display = 'block';
+    document.getElementById('btnBaixar').style.display = 'inline-block';
+  });
+
+  document.getElementById('btnBaixar').addEventListener('click', () => {
+    const texto = document.getElementById('oficioTexto').textContent;
+    const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'requerimento-consulta-imovel.txt';
+    a.click();
+  });
+</script>
+</body>
+</html>
